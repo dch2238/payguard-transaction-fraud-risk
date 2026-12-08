@@ -1,9 +1,13 @@
+import json
+import logging
 from pathlib import Path
+from time import perf_counter
 from typing import Literal
+from uuid import uuid4
 
 import joblib
 import pandas as pd
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from pydantic import BaseModel, Field
 
 
@@ -13,10 +17,54 @@ MODEL_PATH = PROJECT_ROOT / "models" / "fraud_model.joblib"
 
 model = joblib.load(MODEL_PATH)
 
+logging.basicConfig(level=logging.INFO, format="%(message)s")
+logger = logging.getLogger("payguard.api")
+
 app = FastAPI(
     title="PayGuard Fraud Risk API",
     version=MODEL_VERSION,
 )
+
+
+@app.middleware("http")
+async def log_request(request: Request, call_next):
+    request_id = uuid4().hex
+    started = perf_counter()
+
+    try:
+        response = await call_next(request)
+    except Exception as error:
+        logger.error(
+            json.dumps(
+                {
+                    "event": "request_failed",
+                    "request_id": request_id,
+                    "method": request.method,
+                    "path": request.url.path,
+                    "status_code": 500,
+                    "latency_ms": round((perf_counter() - started) * 1000, 2),
+                    "model_version": MODEL_VERSION,
+                    "exception_type": type(error).__name__,
+                }
+            )
+        )
+        raise
+
+    response.headers["X-Request-ID"] = request_id
+    logger.info(
+        json.dumps(
+            {
+                "event": "request_completed",
+                "request_id": request_id,
+                "method": request.method,
+                "path": request.url.path,
+                "status_code": response.status_code,
+                "latency_ms": round((perf_counter() - started) * 1000, 2),
+                "model_version": MODEL_VERSION,
+            }
+        )
+    )
+    return response
 
 
 class TransactionRequest(BaseModel):
@@ -37,7 +85,10 @@ class ScoreResponse(BaseModel):
 
 @app.get("/health")
 def health():
-    return {"status": "ok", "model_version": MODEL_VERSION}
+    return {
+        "status": "ok",
+        "model_version": MODEL_VERSION,
+    }
 
 
 @app.post("/score", response_model=ScoreResponse)
