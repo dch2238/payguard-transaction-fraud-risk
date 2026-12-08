@@ -11,11 +11,15 @@ from fastapi import FastAPI, Request
 from pydantic import BaseModel, Field
 
 
-MODEL_VERSION = "0.1.0"
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 MODEL_PATH = PROJECT_ROOT / "models" / "fraud_model.joblib"
+METADATA_PATH = PROJECT_ROOT / "models" / "model_metadata.json"
 
 model = joblib.load(MODEL_PATH)
+metadata = json.loads(METADATA_PATH.read_text())
+
+MODEL_VERSION = metadata["model_version"]
+REVIEW_THRESHOLD = float(metadata["review_threshold"])
 
 logging.basicConfig(level=logging.INFO, format="%(message)s")
 logger = logging.getLogger("payguard.api")
@@ -80,6 +84,8 @@ class TransactionRequest(BaseModel):
 
 class ScoreResponse(BaseModel):
     risk_score: float
+    review_recommended: bool
+    review_threshold: float
     model_version: str
 
 
@@ -106,5 +112,7 @@ def score_transaction(transaction: TransactionRequest):
 
     return ScoreResponse(
         risk_score=risk_score,
+        review_recommended=risk_score >= REVIEW_THRESHOLD,
+        review_threshold=REVIEW_THRESHOLD,
         model_version=MODEL_VERSION,
     )
