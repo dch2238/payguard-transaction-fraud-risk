@@ -7,8 +7,7 @@ ENV PYTHONUNBUFFERED=1
 WORKDIR /app
 
 COPY pyproject.toml uv.lock ./
-RUN uv sync --frozen --no-dev --no-install-project
-
+RUN uv sync --frozen --no-dev --no-install-project --no-install-package matplotlib --no-install-package seaborn
 COPY src/ ./src/
 COPY models/ ./models/
 
