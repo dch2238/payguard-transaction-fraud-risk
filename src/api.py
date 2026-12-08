@@ -8,7 +8,7 @@ from uuid import uuid4
 import joblib
 import pandas as pd
 from fastapi import FastAPI, Request
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ConfigDict
 
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
@@ -80,6 +80,7 @@ class TransactionRequest(BaseModel):
         "TRANSFER",
     ]
     amount: float = Field(ge=0, allow_inf_nan=False)
+    model_config = ConfigDict(extra="forbid")
 
 
 class ScoreResponse(BaseModel):

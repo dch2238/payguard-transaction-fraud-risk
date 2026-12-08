@@ -74,3 +74,5 @@ uv run python src/evaluate_holdout.py
 PayGuard uses the synthetic PaySim mobile-money dataset. The dataset is not included in this repository; download it from Kaggle and place the CSV at the path shown above. Generated data and model artifacts are excluded from Git.
 
 This is a learning project using synthetic data. Its results should not be treated as evidence of real-world fraud detection performance. Fraud counts in the holdout were inspected during exploratory analysis, so it is not a completely untouched test set.
+
+Request validation: transaction_type must be CASH_IN, CASH_OUT, DEBIT, PAYMENT, or TRANSFER. amount must be a finite number greater than or equal to zero. Extra fields are rejected. Invalid requests return HTTP 422 with details about the field that failed validation.
