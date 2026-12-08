@@ -61,6 +61,24 @@ Leave that terminal window open while using the API. Open [http://127.0.0.1:8000
 
 The response includes a risk score, a review recommendation, the threshold, and the model version. Stop the server by pressing **Ctrl+C** in the terminal where it is running.
 
+## Run with Docker
+
+Build the image from the project folder:
+
+```bash
+docker build -t payguard-api:0.1 .
+```
+
+Start the API container:
+
+```bash
+docker run --rm -p 8001:8000 payguard-api:0.1
+```
+
+Open [http://127.0.0.1:8001/docs](http://127.0.0.1:8001/docs) to try the API. Press **Ctrl+C** in that Terminal window to stop the container.
+
+The image includes the trained model files. The dataset and local Python environment are excluded from the Docker build context.
+
 ## Evaluate
 
 Run the holdout evaluation:
