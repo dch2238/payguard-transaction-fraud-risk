@@ -3,7 +3,7 @@ import logging
 
 from fastapi.testclient import TestClient
 
-from src.api import app
+from src.api import app, model
 
 
 client = TestClient(app)
@@ -79,3 +79,33 @@ def test_health_request_is_logged_with_matching_request_id(caplog):
     assert log_entry["status_code"] == 200
     assert log_entry["latency_ms"] >= 0
     assert log_entry["model_version"] == app.version
+
+
+def test_scoring_failure_returns_generic_error_and_request_id(monkeypatch, caplog):
+    def fail_prediction(_model_input):
+        raise RuntimeError("sensitive exception details")
+
+    monkeypatch.setattr(model, "predict_proba", fail_prediction)
+
+    with caplog.at_level(logging.ERROR, logger="payguard.api"):
+        response = client.post(
+            "/score",
+            json={
+                "transaction_type": "TRANSFER",
+                "amount": 181.0,
+            },
+        )
+
+    failure_log = next(
+        json.loads(record.message)
+        for record in caplog.records
+        if record.name == "payguard.api"
+        and json.loads(record.message)["event"] == "request_failed"
+    )
+
+    assert response.status_code == 500
+    assert response.json() == {"detail": "Internal Server Error"}
+    assert "sensitive exception details" not in response.text
+    assert response.headers["X-Request-ID"] == failure_log["request_id"]
+    assert failure_log["exception_type"] == "RuntimeError"
+    assert failure_log["status_code"] == 500

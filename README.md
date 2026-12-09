@@ -111,3 +111,5 @@ PayGuard uses the synthetic PaySim mobile-money dataset. The raw and processed d
 This is a learning project using synthetic data. Its results should not be treated as evidence of real-world fraud-detection performance. Fraud counts in the holdout were inspected during exploratory analysis, so it is not a completely untouched test set.
 
 The scoring API accepts transaction types `CASH_IN`, `CASH_OUT`, `DEBIT`, `PAYMENT`, and `TRANSFER`. The amount must be a finite number greater than or equal to zero. Extra fields are rejected. Invalid requests return HTTP 422 with details about the validation error.
+
+Unexpected server-side errors return a generic HTTP 500 response with an `X-Request-ID` header. The structured failure log records the same request ID and the exception type for troubleshooting; internal exception details are not returned to the caller.
