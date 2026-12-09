@@ -1,0 +1,12 @@
+{
+  "model_version": "0.2.0",
+  "features": [
+    "type",
+    "amount"
+  ],
+  "class_weight": "balanced",
+  "review_capacity_fraction": 0.01,
+  "review_threshold": 0.9206880505078895,
+  "training_rows": 6082007,
+  "training_frauds": 5781
+}
