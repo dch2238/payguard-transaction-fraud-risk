@@ -8,6 +8,7 @@ from uuid import uuid4
 import joblib
 import pandas as pd
 from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field, ConfigDict
 
 
@@ -52,7 +53,11 @@ async def log_request(request: Request, call_next):
                 }
             )
         )
-        raise
+        return JSONResponse(
+            status_code=500,
+            content={"detail": "Internal Server Error"},
+            headers={"X-Request-ID": request_id},
+        )
 
     response.headers["X-Request-ID"] = request_id
     logger.info(
